@@ -2,7 +2,7 @@
   "name": "hermes-codex-pool",
   "label": "Codex Accounts",
   "description": "Codex pool settings API",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "tab": {
     "path": "/hermes-codex-pool",
     "hidden": true

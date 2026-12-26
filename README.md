@@ -1,53 +1,59 @@
-# Hermes Codex Pool · Codex 账号管理
+# Hermes Codex Pool
 
-在 Hermes 的设置页里管理网关上的 `openai-codex` 账号池。无需再起一个服务，也不需要把 OAuth 凭据复制到每台设备。
+**English** · [简体中文](README.zh-CN.md)
 
-- **主备顺序**：设为主用、上移、下移。区分配置顺序、冷却状态和预计下次首选；只有 `fill_first` 支持调序。调序不强制换绑已在运行的会话。
-- **额度**：按账号显示剩余比例和设备本地时区的重置时间。只展示 OpenAI 实际返回的窗口，网关缓存约一分钟；读取失败不刷新令牌，也不重置冷却。
-- **账号管理**：通过 OpenAI 设备码追加不同的账号，或确认后移除 Hermes 中的登录。防止移除最后一个账号或唯一可用账号。移除可能影响正在使用这个登录的请求，不等于注销 OpenAI 账号。
-- **多端共享**：打开页面时从同一个网关读取，收到更新通知后重新拉取；另有前台 15 秒轮询和重新聚焦刷新。旧列表上的操作会被拒绝，刷新后再试。
+Choose which Codex account Hermes tries first, see how much quota is left, and manage sign-ins from **Settings → Plugins → Codex accounts**. Clients connected to the same gateway share its `openai-codex` pool. You don’t need a separate service or a copy of your OAuth credentials on every device.
 
-## 安装
+## Installation
 
-针对 Hermes Agent **v1.1.1** 的统一插件包，使用默认配置 `default`。只在自己信任的单用户网关上安装。插件使用了 Hermes 的内部账号池和 OAuth 接口，升级 Hermes 后请先在测试环境验证兼容性。
+Designed for **Hermes Agent v1.1.1** and its `default` profile. Install only on a trusted, single-user gateway: anyone with access to this authenticated plugin can change the account pool. The plugin uses internal Hermes APIs. Check compatibility before upgrading Hermes.
 
-### 网关（一次）
+### 1. Install on the gateway once
 
-先审阅代码和提交，在目标网关的默认配置下运行：
+Review the code, then run these commands on the gateway under the default profile:
 
 ```sh
 hermes plugins install --enable Loong-OvO/hermes-codex-pool
 hermes plugins doctor hermes-codex-pool
 ```
 
-建议在 `install` 后加 `--ref` 和审阅过的完整 40 位提交 SHA，锁定版本。网关需要支持插件 API 和 Webapp。插件不提供单独的 HTTP 服务，也不需要在客户端填写 API Key。
+To pin a reviewed revision, insert `--ref` followed by its full 40-character commit SHA after `install`. The gateway must support plugin APIs. You don’t need to enter an API key in the client.
 
-### 网页版
+### 2. Open the settings page
 
-重新加载 Webapp，进入 **设置 → 插件 → 管理插件**（部分版本在「能力 → 插件」）。找到 `hermes-codex-pool`，打开 **桌面** 开关，再进入 **设置 → 插件 → Codex 账号管理**。网关提供网页端代码，首次启用的选择保存在当前浏览器，不会覆盖其他设备的开关。
+| Client | Setup |
+| --- | --- |
+| Hermes Webapp | Reload the Webapp. Under **Settings → Plugins → Manage plugins** (or **Capabilities → Plugins**), find `hermes-codex-pool` and enable **Desktop**. The gateway serves the code; each browser remembers its own switch. |
+| Native Hermes Desktop with a remote gateway | On each computer that needs the UI, choose **Install from Git**, enter `https://github.com/Loong-OvO/hermes-codex-pool` and select **Desktop only**. Enable it locally. Don’t reinstall the Agent component on the gateway. |
 
-### 原生 Hermes Desktop 连接远程网关
+Open **Settings → Plugins → Codex accounts**. The interface follows the Hermes display language. Chinese locales use Simplified Chinese; all other locales use English. Reset times use your device’s time zone. Installation and enablement do not sync between clients. There’s no separate mobile app package.
 
-在需要使用的电脑上选 **从 Git 安装**，填 `https://github.com/Loong-OvO/hermes-codex-pool`，**只勾选桌面目标**，安装后开启它。不要在远端重复安装 Agent 部分。不同设备连到同一个网关才共享账号池；插件本身不会跨设备自动安装。未提供适用于独立手机应用的安装包。
+## Using the pool
 
-## 安全与限制
+- **Set priority.** Choose **Make primary** or move an account up or down. Reordering is available only with `fill_first`. It changes the next selection, not a conversation already bound to an account.
+- **Read the status.** **Primary** means first in the configured order. **Next in line** is the account Hermes currently expects to try next. For example, if the primary is rate-limited, a backup can be next in line. This is not a guarantee about the next message.
+- **Check usage.** The page shows the percentage remaining and reset time for each window OpenAI reports. A missing window is not zero quota. The gateway caches usage for one minute. A failed check does not refresh credentials or clear a cooldown.
+- **Add an account.** Select **Add account → Get device code**. Sign in with a different account at [OpenAI’s device authorization page](https://auth.openai.com/codex/device). Keep the code private. The new account goes last. Signing in again with an existing account may invalidate its old login. Select **Cancel sign-in** to stop; closing the page alone does not cancel the gateway’s pending request.
+- **Remove an account.** Confirm removal to forget a login in Hermes, not to delete the OpenAI account. Active requests may be interrupted. You can’t remove the last account or the only available one.
+- **Work across clients.** An open page reloads the list on change notifications, on focus and every 15 seconds in the foreground. If another client changed the list first, refresh before retrying your action.
 
-- 后端由 Hermes 挂载在已鉴权的 `/api/plugins/hermes-codex-pool/` 下，限默认配置。能以该网关身份访问插件的人能管理账号池，请保护好网关登录。不要单独暴露路由或在多人共享网关上使用。
-- 数据源是 Hermes 自己的凭据存储，不另建凭据文件。列表只返回池条目标识、脱敏提示、方案和状态，不返回原始标签或访问、刷新令牌。方案来自令牌中的显示信息，不是订阅凭证。
-- 额度仅查询官方 Codex 端点。冷却和「下次首选」来自本地池状态，不保证下一条消息一定使用对应账号，已有会话绑定、实际限额及后续请求都会影响选择。
-- 添加时只在 `https://auth.openai.com/codex/device` 完成授权，不对外分享短期设备码。请使用另一个账号；重复授权可能使原登录失效。停止时请点「取消添加」，仅关闭页面不代表已取消网关的等待。
-- 禁用：在插件管理中关闭桌面部分，网关执行 `hermes plugins disable hermes-codex-pool`。这不会恢复以前的账号排序，也不会删除账号。已加载的路由是否即时卸载取决于 Hermes 版本。
+## Privacy and disabling
 
-## 开发与测试
+Hermes authenticates `/api/plugins/hermes-codex-pool/`. Don’t expose these routes separately. Credentials stay in Hermes’ own store. The UI receives pool entry IDs, masked hints, plan labels and status, not raw account labels or access and refresh tokens. Plan labels are display hints, not proof of subscription. Usage checks go only to the official Codex endpoint.
 
-`dashboard/plugin_api.py` 为 FastAPI 路由；`desktop/plugin.js` 为无需打包的 ESM，React 和组件由 Hermes Plugin SDK 提供。无模型工具、无额外推理进程。
+To disable the plugin, turn off **Desktop** in the plugin manager and run `hermes plugins disable hermes-codex-pool` on the gateway. This does not remove accounts or restore a previous order. Whether loaded routes unload immediately depends on the Hermes version.
 
-在能导入 Hermes 源码、FastAPI 和 httpx 的 Python 3.11+ 环境中，进入仓库执行：
+## Development and tests
+
+[`dashboard/plugin_api.py`](dashboard/plugin_api.py) exposes the FastAPI routes. [`desktop/plugin.js`](desktop/plugin.js) is plain ESM; Hermes supplies React, the Plugin SDK and the active locale. No build step, model tools or extra inference process are required.
+
+From the repository root, use Node.js 20+ with full ICU and Python 3.11+ with Hermes, FastAPI and httpx importable:
 
 ```sh
 python -B tests/test_pool.py
 node --input-type=module --check < desktop/plugin.js
+node --experimental-vm-modules --test tests/i18n.test.mjs
 hermes plugins validate . --json
 ```
 
-测试进程会创建并核对临时 HOME，使用虚构的池条目。额度和设备授权使用模拟响应，不会登录真实账号。集成测试请使用独立网关，不要用生产账号验证删除或换号。
+Python tests use a temporary home and fictional accounts. They mock usage and device authorization. Node tests check both translation catalogs, the settings title, placeholders and time formatting. Use a separate gateway for integration tests, never production accounts for removal or reordering tests.
