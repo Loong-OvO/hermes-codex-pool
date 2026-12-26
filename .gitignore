@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+*.log
+.env*
+auth.json*
+config.yaml
+.venv/
+node_modules/
+*.png
+*.har
+.playwright/
+.pytest_cache/

@@ -1,0 +1,11 @@
+{
+  "name": "hermes-codex-pool",
+  "label": "Codex Accounts",
+  "description": "Codex pool settings API",
+  "version": "0.1.0",
+  "tab": {
+    "path": "/hermes-codex-pool",
+    "hidden": true
+  },
+  "api": "plugin_api.py"
+}

@@ -1,0 +1,7 @@
+name: hermes-codex-pool
+version: 0.1.0
+description: Manage Codex OAuth account priorities and usage windows in Hermes Settings.
+author: Loong-OvO
+homepage: https://github.com/Loong-OvO/hermes-codex-pool
+kind: backend
+tags: [codex, oauth, desktop]
